@@ -1299,7 +1299,9 @@
 			({ prompt, files } = embeddedDraft);
 			if (prompt) messageInput?.setText(prompt);
 		}
-		if (!$mobile && tabActive) messageInput?.focus({ preventScroll: true });
+		// Skip on touch devices: runs on the / -> /c/<id> transition after the
+		// first send; focusing here re-summons the soft keyboard.
+		if (!$mobile && tabActive && !('ontouchstart' in window)) messageInput?.focus({ preventScroll: true });
 		if (embeddedDraft?.submit || initialPrompt) {
 			await tick();
 			if (!signal.aborted)
@@ -2709,7 +2711,9 @@
 				await restoreChatInput(storageChatInput);
 			}
 
-			if (!$mobile && tabActive) messageInput?.focus({ preventScroll: true });
+			// Skip on touch devices: init() runs on every Chat mount, including the
+			// / -> /c/<id> first-send transition; focusing re-summons the keyboard.
+			if (!$mobile && tabActive && !('ontouchstart' in window)) messageInput?.focus({ preventScroll: true });
 		};
 		if (embedded) init();
 		else
@@ -3772,7 +3776,9 @@
 		);
 
 		await tick();
-		if (!$mobile) messageInput?.focus({ preventScroll: true });
+		// Skip on touch devices: this runs on every chatId change including the
+		// / -> /c/<id> first-send transition; focusing re-summons the keyboard.
+		if (!$mobile && !('ontouchstart' in window)) messageInput?.focus({ preventScroll: true });
 		if (queuedPrompt) submitHandler(queuedPrompt);
 	};
 
@@ -4047,7 +4053,7 @@
 						({ prompt, files } = embeddedDraft);
 						messageInput?.setText(prompt);
 					}
-					if (!$mobile && tabActive) messageInput?.focus({ preventScroll: true });
+					if (!$mobile && tabActive && !('ontouchstart' in window)) messageInput?.focus({ preventScroll: true });
 				}
 				return true;
 			} else {
@@ -4781,8 +4787,9 @@
 		if (!queued) history.currentId = userMessageId;
 		else history = history;
 
-		// focus on chat input (skip during voice call to avoid triggering mobile keyboard)
-		if (!$voiceCall) {
+		// focus on chat input (skip during voice call to avoid triggering mobile keyboard;
+		// skip on touch devices where the send flow dismisses the soft keyboard instead)
+		if (!$voiceCall && !('ontouchstart' in window)) {
 			messageInput?.focus({ preventScroll: true });
 		}
 

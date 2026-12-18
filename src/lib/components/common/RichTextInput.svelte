@@ -763,8 +763,11 @@
 
 		selectNextTemplate(editor.view.state, editor.view.dispatch);
 
-		// Ensure the editor is still valid before trying to focus
-		if (!suppressAutoFocus) {
+		// Ensure the editor is still valid before trying to focus.
+		// Skip on touch devices: setText('') runs right after send, and
+		// re-focusing here re-summons the soft keyboard the send flow
+		// just dismissed (mirrors the #31657 touch guard).
+		if (!suppressAutoFocus && !('ontouchstart' in window)) {
 			focus();
 		}
 	};
@@ -928,7 +931,12 @@
 				if (destroyed || !editor || editor.isDestroyed) return;
 				const templateFound = selectNextTemplate(editor.view.state, editor.view.dispatch);
 				if (!templateFound && !suppressAutoFocus) {
-					editor.commands.focus('end');
+					// Skip editor.commands.focus('end') on touch devices: clearing
+					// content after send routes through here and focusing re-summons
+					// the soft keyboard (this call survived all app-layer guards).
+					if (!('ontouchstart' in window)) {
+						editor.commands.focus('end');
+					}
 				}
 			}, 0);
 		}
@@ -1212,8 +1220,10 @@
 				...(collaboration && provider ? [provider.getEditorExtension()] : [])
 			],
 			content: provider ? undefined : content,
+			// Skip auto-focus on touch devices: (re)mount after the first send or
+			// navigating between chats would re-summon the soft keyboard.
 			editable,
-			autofocus: autofocus && messageInput && !$mobile && !$voiceCall,
+			autofocus: autofocus && messageInput && !$mobile && !$voiceCall && !('ontouchstart' in window),
 			onTransaction: ({ transaction }) => {
 				if (!editor) return;
 
